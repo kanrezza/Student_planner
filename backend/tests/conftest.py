@@ -1,6 +1,7 @@
 """Khung test: database test riêng (`lichhoc_test`), chạy migration một lần mỗi phiên test,
 mỗi test chạy trong transaction rồi rollback (dữ liệu mặc định từ migration luôn còn nguyên)."""
 
+import os
 from datetime import datetime
 
 import pytest
@@ -12,6 +13,14 @@ from app import create_app
 from app.config import TEST_DATABASE_URL
 from app.extensions import db
 from app.lib import timeutil
+
+if "TEST_DATABASE_URL" not in os.environ:
+    pytest.exit(
+        "Từ chối chạy pytest: chưa có TEST_DATABASE_URL. Test ghi/xoá database nên chỉ được chạy trong "
+        "stack test riêng (docker-compose.test.yml): dùng `make test` hoặc ./scripts/test.sh, "
+        "không chạy `docker compose run backend pytest` trên app thật.",
+        returncode=2,
+    )
 
 # "Hôm nay" cố định cho các test có dữ liệu mẫu gắn với học kỳ 2026–2027 (Thứ Ba 10/11/2026, 10:00).
 FROZEN_NOW = datetime(2026, 11, 10, 10, 0, tzinfo=timeutil.TZ)

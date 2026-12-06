@@ -7,6 +7,11 @@ name: lichhoc-test
 services:
   backend:
     image: lichhoc-backend:latest
+    environment:
+      # pytest (backend/tests/conftest.py) CHỈ chạy khi có biến này, nên chỉ chạy được trong stack test:
+      # database `lichhoc_test` (và `lichhoc_restore_test` do conftest tự tạo/xoá) nằm trong volume
+      # `lichhoc-test_pgdata`, không phải `lichhoc_pgdata` của app thật.
+      TEST_DATABASE_URL: postgresql+psycopg://lichhoc:lichhoc@db:5432/lichhoc_test
   web:
     image: lichhoc-web:latest
     # `!override`: thay hẳn danh sách cổng (mặc định compose sẽ GỘP và vẫn giành cổng 8080 của app thật).

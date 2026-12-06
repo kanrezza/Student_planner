@@ -1,14 +1,25 @@
 #!/usr/bin/env bash
-# Chạy các kịch bản quickstart tự động được (V*, D*) trên database tạm, OCR thật (mất ~3 phút).
+# Chạy các kịch bản quickstart tự động được (V*, D*) trên database tạm trong stack test riêng, OCR thật (mất ~3 phút).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+ROOT="$PWD"
+
+# Mọi kịch bản ghi dữ liệu thử chạy trên stack test riêng (project lichhoc-test), không đụng dữ liệu thật.
+use_test_stack() {
+    source "$ROOT/scripts/lib-test-stack.sh"
+    test_stack_env
+    test_stack_guard
+    trap test_stack_down EXIT
+}
 
 # ./scripts/validate.sh search-perf  — quickstart S5: 1.000 task + một học kỳ đầy đủ, mỗi truy vấn < 0,3 giây.
-# (Chạy trên database test riêng, không đụng dữ liệu thật.)
+# (Chạy trên stack test riêng, không đụng dữ liệu thật.)
 if [[ "${1:-}" == "search-perf" ]]; then
+    use_test_stack
     docker compose up -d --wait db >/dev/null
-    exec docker compose run --rm --quiet-pull -v "$PWD/backend:/app" backend \
+    docker compose run --rm --quiet-pull -v "$PWD/backend:/app" backend \
         pytest tests/integration/test_search_perf.py -q -m slow
+    exit $?
 fi
 
 # ./scripts/validate.sh backup-stale  — quickstart B5: giả lập "đã 4 ngày chưa sao lưu được".
@@ -39,9 +50,9 @@ PY
     exit 0
 fi
 DB=lichhoc_validate
+use_test_stack
 docker compose up -d --wait db >/dev/null
 docker compose exec -T db psql -U lichhoc -q -c "DROP DATABASE IF EXISTS $DB" -c "CREATE DATABASE $DB" >/dev/null
-trap 'docker compose exec -T db psql -U lichhoc -q -c "DROP DATABASE IF EXISTS '$DB'" >/dev/null' EXIT
 docker compose run --rm --quiet-pull -v "$PWD/backend:/app" \
     -e DATABASE_URL="postgresql+psycopg://lichhoc:lichhoc@db:5432/$DB" -e PYTHONPATH=/app \
     backend sh -c "flask db upgrade >/dev/null 2>&1 && python /app/scripts_validate.py"

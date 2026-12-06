@@ -47,3 +47,13 @@ trên chính app đang dùng. Nay: `docker-compose.test.yml` (project `lichhoc-t
 cổng 18080, dùng lại image đã build); script có chốt chặn từ chối chạy nếu cấu hình giải ra trùng volume/project/cổng thật,
 `persistence_check.py` từ chối chạy ngoài stack test, và stack test (kể cả volume) bị xoá khi kết thúc.
 Lưu ý: `./scripts/test.sh` phần pytest vẫn tạo database `lichhoc_test` / `lichhoc_restore_test` bên trong volume `lichhoc_pgdata` (ngoài phạm vi mục này).
+
+## Sau khi merge: test OCR, database test tách khỏi volume thật
+- **Test OCR hiệu năng** (`backend/tests/ocr/test_ocr_fixtures.py`): đo **trung vị** thời gian các ảnh cùng loại (≤ 90 giây) và mỗi ảnh tối đa 150 giây,
+  thay cho giới hạn cứng 90 giây/ảnh từng đỏ ngẫu nhiên (90,29 giây) khi máy bận.
+- **pytest không còn tạo database trong `lichhoc_pgdata`**: `scripts/lib-test-stack.sh` (dùng chung) dựng stack `lichhoc-test`; `test.sh`, `test-persistence.sh`, `validate.sh`
+  đều chạy trong đó. `TEST_DATABASE_URL` chuyển từ `docker-compose.yml` sang `docker-compose.test.yml`; `conftest.py` từ chối chạy khi thiếu biến này.
+  Đã xoá `lichhoc_test` cũ (13 MB, 0 kết nối, bảng `tasks` rỗng) khỏi `lichhoc_pgdata` sau khi sao lưu `.lhbackup` (`lichhoc_restore_test` không còn tồn tại).
+- Lưu ý: image `lichhoc-db:16` vẫn nướng sẵn `01-test-db.sql`, nên nếu volume thật bị tạo lại từ trống thì database rỗng `lichhoc_test` vẫn được tạo một lần lúc khởi tạo
+  (pytest không bao giờ dùng nó). Bỏ hẳn cần build lại image và tạo lại container db thật, chưa làm.
+- Lần `docker compose up -d` kế tiếp trên app thật sẽ tạo lại container backend (đã bỏ `TEST_DATABASE_URL` khỏi cấu hình); dữ liệu không đổi.

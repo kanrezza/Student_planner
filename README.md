@@ -178,10 +178,17 @@ quyền. Sau khi cập nhật backend, chạy lại `install.sh` để agent dù
 ```bash
 ./scripts/test.sh            # (hoặc: make test) toàn bộ lint + test: backend, frontend, agent, app Tauri, lưu trữ
 ./scripts/test.sh --ocr      # thêm OCR thật trên ảnh mẫu (chậm, ~4 phút)
-./scripts/test-persistence.sh # chỉ test lưu trữ; chạy trên stack riêng `lichhoc-test` (cổng 18080), không đụng app/dữ liệu thật
+./scripts/test-persistence.sh # chỉ test lưu trữ (cũng chạy trên stack test riêng, xem dưới)
 ./scripts/validate.sh        # chạy các kịch bản quickstart tự động được trên database tạm (~3 phút)
 docker compose run --rm backend flask seed-demo   # dữ liệu mẫu: 6 môn + 200 task (đo hiệu năng)
 ```
+
+Mọi test ghi dữ liệu thử (pytest với database `lichhoc_test` / `lichhoc_restore_test`, test lưu trữ, `validate.sh`)
+chạy trên **stack compose riêng `lichhoc-test`** (`docker-compose.test.yml`: volume `lichhoc-test_pgdata` /
+`lichhoc-test_attachments`, cổng 18080) và được xoá khi xong, nên không bao giờ đụng app đang dùng hay
+`lichhoc_pgdata` / `lichhoc_attachments`. Có chốt chặn từ chối chạy nếu cấu hình trỏ vào volume/cổng thật;
+pytest cũng từ chối chạy khi không có `TEST_DATABASE_URL` (chỉ stack test mới đặt biến này).
+
 
 Kịch bản kiểm chứng thủ công: `specs/001-task-class-scheduler/quickstart.md` (V1–V21) và
 `specs/002-redesign-macos-app/quickstart.md` (D1–D17); kết quả lần chạy gần nhất ở `validation.md`.

@@ -8,6 +8,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# pytest chạy trên stack test RIÊNG (project lichhoc-test: database `lichhoc_test` / `lichhoc_restore_test`
+# nằm trong volume riêng), không bao giờ tạo database test trong volume dữ liệu thật `lichhoc_pgdata`.
+source "$ROOT/scripts/lib-test-stack.sh"
+test_stack_env
+test_stack_guard
+trap test_stack_down EXIT
+
 RUN_OCR=false
 [[ "${1:-}" == "--ocr" ]] && RUN_OCR=true
 
@@ -36,7 +43,8 @@ step() {
 # Backend chạy trong container, mount code hiện tại (không cần build lại image để test).
 backend() {
     # Bảng chữ có dấu của frontend được mount để test đối chiếu vn_fold ↔ foldVi đọc được.
-    # ATTACHMENTS_DIR trỏ ra /tmp để test không bao giờ đụng volume thật `lichhoc_attachments`.
+    # Lệnh `docker compose` ở đây nhắm vào stack test (xem test_stack_env), ATTACHMENTS_DIR trỏ ra /tmp
+    # để test cũng không đụng volume file đính kèm.
     docker compose run --rm --quiet-pull -e ATTACHMENTS_DIR=/tmp/lichhoc-test-attachments \
         -v "$ROOT/backend:/app" \
         -v "$ROOT/frontend/tests/fixtures:/frontend-fixtures:ro" backend "$@"
@@ -64,7 +72,7 @@ agent_pytest() (
     [[ $code -eq 0 || $code -eq 5 ]]
 )
 
-docker compose up -d --wait db >/dev/null
+docker compose up -d --wait db >/dev/null  # database của stack test
 
 step "Backend: ruff check" backend ruff check .
 step "Backend: ruff format --check" backend ruff format --check .

@@ -8,6 +8,7 @@ Cách chấm (ghi rõ để số liệu không bị hiểu nhầm):
 """
 
 import json
+import statistics
 import time as clock
 from datetime import datetime
 
@@ -23,8 +24,10 @@ from tests.ocr_helpers import FIXTURES, context
 pytestmark = pytest.mark.ocr
 
 NOW = datetime(2026, 11, 4, 14, 5, tzinfo=TZ)
-# Giới hạn của riêng test (không ảnh hưởng app): 60 giây quá sát khi máy đang bận việc khác.
-MAX_SECONDS = 90
+# Giới hạn thời gian của riêng test (không ảnh hưởng app). Đo bằng TRUNG VỊ các ảnh cùng loại để một
+# lần máy bận không làm test đỏ ngẫu nhiên; mỗi ảnh vẫn có trần riêng để bắt trường hợp treo/quá chậm.
+MEDIAN_SECONDS = 90
+MAX_SECONDS_PER_IMAGE = 150
 EXACT = {"date", "start_time", "end_time", "weekday", "attempt"}
 GRID_KEYS = ["name", "date", "start_time", "end_time", "room", "lecturer", "class_code"]
 EXAM_KEYS = [
@@ -58,12 +61,22 @@ def run(image_name):
     return preview, clock.perf_counter() - started
 
 
+def check_speed(kind, timings):
+    """timings: {tên ảnh: giây}. Mỗi ảnh ≤ MAX_SECONDS_PER_IMAGE và trung vị ≤ MEDIAN_SECONDS."""
+    median = statistics.median(timings.values())
+    print(f"{kind}: trung vị {median:.0f}s, chậm nhất {max(timings.values()):.0f}s")
+    slow = {name: f"{sec:.0f}s" for name, sec in timings.items() if sec > MAX_SECONDS_PER_IMAGE}
+    assert not slow, f"Ảnh vượt {MAX_SECONDS_PER_IMAGE}s: {slow}"
+    assert median <= MEDIAN_SECONDS, f"{kind}: trung vị {median:.0f}s > {MEDIAN_SECONDS}s"
+
+
 def test_week_schedule_images():
     total = good = 0
+    timings = {}
     for path, expected in expectation_files("week_schedule"):
         preview, seconds = run(expected["image"])
         assert preview["kind"] == "week_schedule", path.name
-        assert seconds <= MAX_SECONDS, f"{path.name}: {seconds:.0f}s"
+        timings[path.name] = seconds
         got = {
             (r["fields"]["date"]["value"], r["fields"]["start_time"]["value"]): r["fields"]
             for r in preview["rows"]
@@ -88,14 +101,16 @@ def test_week_schedule_images():
         good += ok
     print(f"Tổng lịch học: {good}/{total} = {good / total:.0%}")
     assert good / total >= 0.8  # SC-011
+    check_speed("Lịch học", timings)
 
 
 def test_exam_table_images():
     total = good = 0
+    timings = {}
     for path, expected in expectation_files("exam_table"):
         preview, seconds = run(expected["image"])
         assert preview["kind"] == "exam_table", path.name  # nhận đúng loại (100%)
-        assert seconds <= MAX_SECONDS, f"{path.name}: {seconds:.0f}s"
+        timings[path.name] = seconds
         blob = json.dumps(preview, ensure_ascii=False)
         for secret in expected["student_values_must_not_appear"]:
             assert secret not in blob, f"{path.name}: lộ {secret}"  # SC-020
@@ -111,3 +126,4 @@ def test_exam_table_images():
         good += ok
     print(f"Tổng lịch thi: {good}/{total} = {good / total:.0%}")
     assert good / total >= 0.8  # SC-019
+    check_speed("Lịch thi", timings)
