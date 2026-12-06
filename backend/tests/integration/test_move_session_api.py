@@ -1,5 +1,7 @@
 """Dời buổi học sang ngày khác (feature 002 FR-028, research R8)."""
 
+import pytest
+
 from app.services.revision import current_revision
 from tests.integration.helpers import create_semester, create_subject, sessions_of
 
@@ -14,6 +16,7 @@ def patch(client, session_id, body):
     return client.patch(f"/api/sessions/{session_id}", json=body)
 
 
+@pytest.mark.usefixtures("frozen_now")  # sync feed chỉ có buổi từ hôm nay trở đi
 def test_move_to_another_day_sets_original_date_and_bumps_revision(client, db_session):
     subject_id, sessions = setup_subject(client)
     target = sessions[10]  # Thứ Hai 16/11/2026

@@ -46,6 +46,7 @@ def test_create_generates_weekly_sessions(client, semester_id):
     assert first["subject_name"] == "Giải tích 1"
 
 
+@pytest.mark.usefixtures("frozen_now")  # học kỳ hiện tại = học kỳ chứa hôm nay
 def test_defaults_to_current_semester(client, semester_id):
     body = subject_body(semester_id)
     del body["semester_id"]
