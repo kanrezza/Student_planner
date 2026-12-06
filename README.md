@@ -178,6 +178,7 @@ quyền. Sau khi cập nhật backend, chạy lại `install.sh` để agent dù
 ```bash
 ./scripts/test.sh            # (hoặc: make test) toàn bộ lint + test: backend, frontend, agent, app Tauri, lưu trữ
 ./scripts/test.sh --ocr      # thêm OCR thật trên ảnh mẫu (chậm, ~4 phút)
+./scripts/test-persistence.sh # chỉ test lưu trữ; chạy trên stack riêng `lichhoc-test` (cổng 18080), không đụng app/dữ liệu thật
 ./scripts/validate.sh        # chạy các kịch bản quickstart tự động được trên database tạm (~3 phút)
 docker compose run --rm backend flask seed-demo   # dữ liệu mẫu: 6 môn + 200 task (đo hiệu năng)
 ```

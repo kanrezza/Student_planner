@@ -177,6 +177,7 @@ def test_hai_lan_khoi_phuc_lien_tiep_deu_thanh_cong(client):
     assert time.monotonic() - start < 60  # SC-002: một học kỳ khôi phục dưới 1 phút
 
 
+@pytest.mark.usefixtures("frozen_now")  # lần lặp kế tiếp tính từ hôm nay
 def test_khoi_phuc_giu_du_chuoi_task_lap_va_quy_tac(client):
     """quickstart R7: sao lưu → xoá chuỗi → khôi phục còn đủ chuỗi và quy tắc."""
     rule = {"freq": "weekly", "weekdays": [1, 4], "end": {"kind": "after_count", "count": 5}}

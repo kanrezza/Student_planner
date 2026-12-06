@@ -3,6 +3,7 @@
 import io
 from datetime import date, timedelta
 
+import pytest
 from sqlalchemy import func, select
 
 from app.models import ClassSession, Semester, Subject
@@ -202,6 +203,7 @@ def test_save_periods_tao_tiet_13_15(client, db_session):
     assert 20 not in {p["number"] for p in client.get("/api/periods").get_json()}
 
 
+@pytest.mark.usefixtures("frozen_now")  # deadline tự tạo chỉ cho buổi tương lai
 def test_nhan_e_learning_gan_cho_mon_va_tao_deadline(client, db_session):
     from app.models import Tag, Task
 

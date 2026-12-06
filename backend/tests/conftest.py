@@ -1,6 +1,8 @@
 """Khung test: database test riêng (`lichhoc_test`), chạy migration một lần mỗi phiên test,
 mỗi test chạy trong transaction rồi rollback (dữ liệu mặc định từ migration luôn còn nguyên)."""
 
+from datetime import datetime
+
 import pytest
 from flask_migrate import upgrade
 from sqlalchemy import text
@@ -9,6 +11,10 @@ from sqlalchemy.orm import scoped_session, sessionmaker
 from app import create_app
 from app.config import TEST_DATABASE_URL
 from app.extensions import db
+from app.lib import timeutil
+
+# "Hôm nay" cố định cho các test có dữ liệu mẫu gắn với học kỳ 2026–2027 (Thứ Ba 10/11/2026, 10:00).
+FROZEN_NOW = datetime(2026, 11, 10, 10, 0, tzinfo=timeutil.TZ)
 
 
 @pytest.fixture(scope="session")
@@ -29,6 +35,17 @@ def app(tmp_path_factory):
         upgrade()
         db.session.remove()
     yield app
+
+
+@pytest.fixture
+def frozen_now(monkeypatch):
+    """Cố định `timeutil.now()`/`today()` ở FROZEN_NOW để test không phụ thuộc ngày thật.
+
+    Chỉ dùng cho test cần nó, không autouse toàn cục: sao lưu so `created_at` do database đặt
+    (giờ thật) với `timeutil.now()`, nên đóng băng đồng hồ ứng dụng sẽ làm lệch các test đó.
+    """
+    monkeypatch.setattr(timeutil, "now", lambda: FROZEN_NOW)
+    return FROZEN_NOW
 
 
 @pytest.fixture

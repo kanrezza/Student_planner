@@ -9,9 +9,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TZ=Asia/Ho_Chi_Minh \
     EASYOCR_MODEL_DIR=/opt/easyocr-models
 
-# Thư viện hệ thống cần cho OpenCV (phụ thuộc của EasyOCR).
+# Thư viện hệ thống cho OpenCV (phụ thuộc của EasyOCR). Dùng opencv-python-headless nên không cần libgl1
+# (kéo theo Mesa/LLVM ~190 MB); chỉ cần libglib2.0-0.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && apt-get install -y --no-install-recommends libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # pg_dump / pg_restore phải cùng hoặc mới hơn server (PostgreSQL 16) nên lấy từ kho PGDG chính thức
@@ -30,7 +31,11 @@ RUN apt-get update \
 WORKDIR /app
 
 # PyTorch bản CPU (có wheel linux/arm64 cho Apple Silicon) — nhỏ hơn bản CUDA nhiều.
-RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# Xoá test và header C++ của torch (~180 MB, không dùng lúc chạy) NGAY TRONG CÙNG lớp với pip install,
+# nếu xoá ở lớp sau thì image không nhỏ đi. Giữ torch/testing vì `import torch` nạp nó.
+RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+    && rm -rf /usr/local/lib/python3.12/site-packages/torch/test \
+              /usr/local/lib/python3.12/site-packages/torch/include
 
 # Cài dependencies đọc từ pyproject.toml (runtime + dev để chạy test trong container).
 COPY pyproject.toml ./
