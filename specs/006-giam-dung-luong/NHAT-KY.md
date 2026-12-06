@@ -12,3 +12,6 @@ Image spike OCR cũ (04/11), không container nào dùng. `docker rmi lichhoc-ba
 ## Mục 2 — Dọn bản debug của Tauri
 `cargo clean --profile dev` trong `desktop/src-tauri`: xoá 4727 file, 1,6 GiB. Giữ `target/release` (1,0 GB, chứa bản bundle).
 `target/` đã nằm trong `.gitignore`; lần sau chạy `tauri dev` sẽ tự build lại bản debug.
+
+## Mục 3 — Bỏ `libgl1` khỏi Dockerfile backend
+EasyOCR dùng `opencv-python-headless` nên không cần libGL. Giữ `libglib2.0-0`. Kiểm chứng bằng test OCR thật sau khi build.

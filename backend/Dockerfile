@@ -9,9 +9,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TZ=Asia/Ho_Chi_Minh \
     EASYOCR_MODEL_DIR=/opt/easyocr-models
 
-# Thư viện hệ thống cần cho OpenCV (phụ thuộc của EasyOCR).
+# Thư viện hệ thống cho OpenCV (phụ thuộc của EasyOCR). Dùng opencv-python-headless nên không cần libgl1
+# (kéo theo Mesa/LLVM ~190 MB); chỉ cần libglib2.0-0.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && apt-get install -y --no-install-recommends libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # pg_dump / pg_restore phải cùng hoặc mới hơn server (PostgreSQL 16) nên lấy từ kho PGDG chính thức
