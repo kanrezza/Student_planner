@@ -15,3 +15,6 @@ Image spike OCR cũ (04/11), không container nào dùng. `docker rmi lichhoc-ba
 
 ## Mục 3 — Bỏ `libgl1` khỏi Dockerfile backend
 EasyOCR dùng `opencv-python-headless` nên không cần libGL. Giữ `libglib2.0-0`. Kiểm chứng bằng test OCR thật sau khi build.
+
+## Mục 4 — Xoá `torch/test` và `torch/include` trong cùng lớp `pip install torch`
+Giữ `torch/testing` (11 MB) vì `import torch` nạp module này; chỉ xoá `test` (116 MB) + `include` (63 MB).

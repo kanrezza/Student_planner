@@ -31,7 +31,11 @@ RUN apt-get update \
 WORKDIR /app
 
 # PyTorch bản CPU (có wheel linux/arm64 cho Apple Silicon) — nhỏ hơn bản CUDA nhiều.
-RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# Xoá test và header C++ của torch (~180 MB, không dùng lúc chạy) NGAY TRONG CÙNG lớp với pip install,
+# nếu xoá ở lớp sau thì image không nhỏ đi. Giữ torch/testing vì `import torch` nạp nó.
+RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+    && rm -rf /usr/local/lib/python3.12/site-packages/torch/test \
+              /usr/local/lib/python3.12/site-packages/torch/include
 
 # Cài dependencies đọc từ pyproject.toml (runtime + dev để chạy test trong container).
 COPY pyproject.toml ./
