@@ -8,3 +8,7 @@ Ban đầu: `lichhoc-backend:latest` 2.648 GB (2.648.474.125 B), `lichhoc-backen
 
 ## Mục 1 — Xoá image `lichhoc-backend:spike`
 Image spike OCR cũ (04/11), không container nào dùng. `docker rmi lichhoc-backend:spike`.
+
+## Mục 2 — Dọn bản debug của Tauri
+`cargo clean --profile dev` trong `desktop/src-tauri`: xoá 4727 file, 1,6 GiB. Giữ `target/release` (1,0 GB, chứa bản bundle).
+`target/` đã nằm trong `.gitignore`; lần sau chạy `tauri dev` sẽ tự build lại bản debug.
