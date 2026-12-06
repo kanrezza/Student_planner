@@ -34,3 +34,16 @@ Kiểm chứng: `make test-ocr` — lint, frontend 1365 test, agent 82 test, car
 Backend pytest: 671 qua, 2 lỗi do ngày cố định tháng 11/2026 trong test
 (`test_move_to_another_day_sets_original_date_and_bumps_revision`, `test_khoi_phuc_giu_du_chuoi_task_lap_va_quy_tac`), không liên quan thay đổi này.
 Số dòng 25 bảng trước/sau khớp; hai volume `lichhoc_pgdata` và `lichhoc_attachments` không bị đụng.
+
+## Trước khi merge
+**Test phụ thuộc ngày thật.** Thêm fixture `frozen_now` (`backend/tests/conftest.py`, cố định 10/11/2026 10:00) và áp dụng cho 4 test
+(2 test lỗi ban đầu + `test_defaults_to_current_semester` sẽ hỏng từ 21/12/2026 + `test_nhan_e_learning_gan_cho_mon_va_tao_deadline`
+sẽ hỏng khi hết các buổi tương lai). Không đóng băng toàn cục vì sao lưu so `created_at` (giờ database) với `timeutil.now()`.
+Rà soát bằng plugin tạm ép đồng hồ ở 2026-02, 2026-11, 2026-12, 2027-01, 2027-08, 2028-03: backend, frontend (vitest) và agent không còn
+test nào đổi kết quả theo ngày (nhóm `backup_*` chỉ lệch khi giả đồng hồ vì `created_at` do database đặt, ngoài đời thật hai đồng hồ trùng nhau).
+
+**Test lưu trữ chạy trên stack riêng.** Trước đây `scripts/test-persistence.sh` chạy trên database chính và `docker compose kill backend db`
+trên chính app đang dùng. Nay: `docker-compose.test.yml` (project `lichhoc-test`, volume `lichhoc-test_pgdata` / `lichhoc-test_attachments`,
+cổng 18080, dùng lại image đã build); script có chốt chặn từ chối chạy nếu cấu hình giải ra trùng volume/project/cổng thật,
+`persistence_check.py` từ chối chạy ngoài stack test, và stack test (kể cả volume) bị xoá khi kết thúc.
+Lưu ý: `./scripts/test.sh` phần pytest vẫn tạo database `lichhoc_test` / `lichhoc_restore_test` bên trong volume `lichhoc_pgdata` (ngoài phạm vi mục này).

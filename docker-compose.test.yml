@@ -1,0 +1,20 @@
+# Override dành riêng cho scripts/test-persistence.sh — KHÔNG dùng để chạy app hằng ngày.
+# Chạy như một project compose tách biệt (`lichhoc-test`) với volume, database và cổng riêng,
+# nên test "down/up" và "kill" không bao giờ chạm `lichhoc_pgdata` / `lichhoc_attachments`.
+# Dùng lại image đã build (lichhoc-backend, lichhoc-web, lichhoc-db:16), không build thêm.
+name: lichhoc-test
+
+services:
+  backend:
+    image: lichhoc-backend:latest
+  web:
+    image: lichhoc-web:latest
+    # `!override`: thay hẳn danh sách cổng (mặc định compose sẽ GỘP và vẫn giành cổng 8080 của app thật).
+    ports: !override
+      - "127.0.0.1:${LICHHOC_TEST_PORT:-18080}:80"
+
+volumes:
+  lichhoc_pgdata:
+    name: lichhoc-test_pgdata
+  lichhoc_attachments:
+    name: lichhoc-test_attachments

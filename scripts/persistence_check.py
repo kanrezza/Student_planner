@@ -12,12 +12,21 @@ Chỉ dùng thư viện chuẩn của Python.
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import urllib.error
 import urllib.request
 
-API = "http://127.0.0.1:8080/api"
+# Chỉ chạy trên stack test riêng do scripts/test-persistence.sh dựng (project `lichhoc-test`).
+# Script này ghi dữ liệu thử và `kill` container nên tuyệt đối không được trỏ vào app thật
+# (project `lichhoc`, cổng 8080).
+if os.environ.get("COMPOSE_PROJECT_NAME") != "lichhoc-test" or "LICHHOC_API" not in os.environ:
+    raise SystemExit("Chạy qua scripts/test-persistence.sh (stack test riêng), không chạy riêng.")
+BASE = os.environ["LICHHOC_API"]
+if BASE.endswith(":8080"):
+    raise SystemExit("Từ chối: cổng 8080 là của app thật.")
+API = f"{BASE}/api"
 PREFIX = "__persist_test__"
 
 
@@ -59,7 +68,7 @@ def upload_attachment(owner_type: str, owner_id: int, name: str, content: bytes)
 
 
 def fetch_bytes(path: str) -> bytes:
-    with urllib.request.urlopen(f"http://127.0.0.1:8080{path}", timeout=60) as response:
+    with urllib.request.urlopen(f"{BASE}{path}", timeout=60) as response:
         return response.read()
 
 
