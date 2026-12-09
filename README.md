@@ -1,216 +1,199 @@
-# Lịch Học Cá Nhân
+<div align="center">
 
-Ứng dụng quản lý **công việc và lịch học** cho một người dùng trên Mac: danh sách việc cần làm, học kỳ và
-môn học lặp hàng tuần, lịch ngày/tuần/tháng có kéo thả, lịch thi, nhập thời khoá biểu và lịch thi từ
-**ảnh chụp** (nhận diện hoàn toàn offline), và nhắc việc/lịch học trên Mac và iPhone.
+# Student Planner · Lịch Học Cá Nhân
 
-Toàn bộ chạy **trên máy bạn**, chỉ kết nối `127.0.0.1`; không có tài khoản, không có cập nhật tự động, không
-có telemetry. Giao diện hoàn toàn bằng tiếng Việt.
+**A private, offline-first study planner for macOS — class timetables, exams, tasks and reminders in one place.**
 
-## Thành phần
+English · [Tiếng Việt](README.vi.md)
 
-| Thành phần | Công nghệ | Chạy ở đâu |
-|------------|-----------|------------|
-| Backend + CSDL | Flask, PostgreSQL 16, EasyOCR | Docker (OrbStack) |
-| Giao diện | React + Tailwind, FullCalendar | Docker (nginx, cổng `127.0.0.1:8080`) |
-| App macOS "Lịch Học Cá Nhân" | Tauri 2 (cửa sổ riêng, icon Dock) | `/Applications` |
-| Agent nhắc lịch (`LichHocAgent`) | Python + EventKit | Chạy nền, đẩy vào Lịch/Lời nhắc của Apple |
+![macOS](https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
+![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
+![Python](https://img.shields.io/badge/Flask-Python%203.11-3776AB?logo=python&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-2%2C000%2B-brightgreen)
+![Offline](https://img.shields.io/badge/data-stays%20on%20your%20Mac-success)
 
-## Yêu cầu
+</div>
 
-- macOS 14 trở lên (Apple Silicon hoặc Intel).
-- [OrbStack](https://orbstack.dev) (hoặc Docker Desktop), bật "Start at login".
-- Node 22 (chỉ để chạy test frontend).
-- Python 3.11 của Homebrew (`brew install python@3.11`), chỉ để build agent nhắc lịch.
-- Rust (`rustup`) và Xcode Command Line Tools, **chỉ khi build app macOS**.
-- **Internet chỉ cần ở lần build/cài đầu** (tải image Docker, gói npm/pip/cargo, model EasyOCR). Sau đó
-  mọi thứ chạy offline.
+---
 
-## Chạy
+## Overview
 
-```bash
-docker compose up -d --build     # lần đầu vài phút (image backend có PyTorch + EasyOCR)
-open http://127.0.0.1:8080       # dùng trên trình duyệt
+Student Planner is a single-user desktop app built for university students. It turns an official
+timetable PDF or a screenshot of the student portal into a full semester of recurring classes, keeps
+track of exams and assignments, and pushes reminders to **both the Mac and the iPhone** — even while
+the laptop lid is closed.
+
+Everything runs **locally**. There are no accounts, no telemetry and no cloud backend: the app only
+talks to `127.0.0.1`, and the one deliberate exception is syncing reminders through the user's own
+iCloud Calendar and Reminders.
+
+The interface is in Vietnamese and is tailored to the timetable formats of Phenikaa University, but
+the period-to-time table, shift times and import rules are configurable.
+
+## Features
+
+### 📅 Classes, semesters and exams
+- Semesters with weekly recurring classes; one subject can have **several schedules** (different
+  rooms, weekdays or date ranges, e.g. after the Lunar New Year break).
+- Configurable **class shifts and period table** (e.g. periods 1–3 → 06:45–09:25).
+- Move or cancel a single session without touching the rest of the series.
+- Exam schedule with clash warnings and earlier, repeated reminders.
+
+### 📥 Import instead of typing
+- **Official timetable PDF** → a whole semester in seconds (reads the PDF text layer, no OCR).
+- **Screenshots** of the weekly timetable or the exam table → recognised fully offline with
+  EasyOCR, including weeks that span two months.
+- Paste with **⌘V**, drag and drop, or pick a file. Every import shows an editable preview,
+  flags uncertain cells and never creates duplicates.
+- Personal data in the source (name, student ID, candidate number) is discarded at read time;
+  uploaded images and PDFs are processed in memory and never stored.
+
+### ✅ Tasks
+- Smart lists (Today, Tomorrow, Next 7 days, All), custom lists, tags with colours, priorities,
+  ★ Important, and a 30-day Trash.
+- **Natural-language quick add in Vietnamese** — e.g. `Nộp bài QTDA thứ 6 9h #Gấp *` becomes a task
+  due Friday 09:00, tagged *Gấp*, marked important. Dates, times, ranges, lists, tags, priority and
+  recurrence are all understood.
+- **Recurring tasks** (daily, every N days, weekly on chosen days, monthly) with
+  "this occurrence / this and following" editing.
+- **Kanban board** (To do · In progress · Done) with drag and drop and full keyboard support.
+- Automatic deadlines for e-learning and evening classes (configurable rule).
+
+### 🗓 Calendar
+- Day / week / month views; drag to reschedule, resize to change duration, drag on empty space to
+  create a task.
+
+### 📎 Attachments & search
+- Attach PDFs, images and Office files to tasks, subjects, sessions and exams; preview PDFs and
+  images in-app. Content-addressed storage (SHA-256) keeps one copy of duplicates.
+- **⌘F search** across tasks, subjects, sessions, exams, tags and file names — accent-insensitive.
+
+### 🔔 Reminders on Mac and iPhone
+- A small background agent writes classes, tasks and exams into Apple **Calendar** and
+  **Reminders**; iCloud delivers them to the iPhone, so alerts fire even when the Mac is asleep.
+- Optional daily digest at 05:00 and multi-step alerts for important items.
+
+### 💾 Backup & restore
+- Automatic daily backup (database + attachments) to iCloud Drive or an external drive, rotation of
+  the last 14 copies, catch-up after sleep, and one-click restore with a safety snapshot.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Mac["macOS"]
+        App["Desktop app<br/>Tauri 2"]
+        Agent["LichHocAgent<br/>Python + EventKit"]
+        Cal["Calendar &<br/>Reminders"]
+        subgraph Docker["Docker (OrbStack)"]
+            Web["Web UI<br/>React + nginx"]
+            API["Backend API<br/>Flask"]
+            OCR["OCR & PDF<br/>EasyOCR · pdfplumber"]
+            DB[("PostgreSQL 16")]
+            Files[("Attachments<br/>volume")]
+        end
+    end
+    iCloud(("iCloud"))
+    Phone["iPhone"]
+
+    App -->|127.0.0.1:8080| Web
+    Web --> API
+    API --> OCR
+    API --> DB
+    API --> Files
+    Agent -->|sync feed| API
+    Agent --> Cal
+    Cal --> iCloud --> Phone
+    Agent -.->|daily backup| iCloud
 ```
 
-Các lần sau chỉ cần `docker compose up -d` (các dịch vụ cũng tự chạy lại khi OrbStack khởi động).
+| Component | Stack | Runs |
+|-----------|-------|------|
+| Backend & database | Flask, SQLAlchemy, Alembic, PostgreSQL 16 | Docker |
+| Import engine | EasyOCR (CPU), pdfplumber, custom Vietnamese date/time parser | Docker |
+| Web UI | React, TypeScript, Vite, Tailwind CSS, FullCalendar, dnd-kit | Docker (nginx) |
+| Desktop app | Tauri 2 (Rust) | `/Applications` |
+| Reminder & backup agent | Python 3.11, PyObjC / EventKit, LaunchAgent | Background on macOS |
 
-### App macOS
+## Getting started
 
-```bash
-desktop/scripts/install.sh               # build, ký ad-hoc, chép vào /Applications (xoá bản cũ ở ~/Applications)
-desktop/scripts/install.sh --uninstall   # gỡ
-```
-
-Mở bằng Spotlight ("Lịch Học Cá Nhân") rồi chọn **Tuỳ chọn → Giữ trong Dock** ở menu chuột phải icon Dock.
-Nếu OrbStack chưa chạy, app hiện **"Hãy mở OrbStack"** (nút *Mở OrbStack*, *Thử lại*) và tự vào màn hình
-chính khi dịch vụ sẵn sàng. Đóng cửa sổ chỉ ẩn app; ⌘Q mới thoát. Lần đầu mở, macOS có thể báo nhà phát
-triển không xác định (chữ ký ad-hoc): chuột phải vào app → **Mở**.
-
-### Agent nhắc lịch (iPhone nhận nhắc khi Mac gập)
+**Requirements:** macOS 14+, [OrbStack](https://orbstack.dev) or Docker Desktop. To build the
+desktop app and the agent you also need Rust (`rustup`), Xcode Command Line Tools and Python 3.11.
+Internet access is only needed for the first build.
 
 ```bash
-mac-agent/scripts/install.sh              # cài LichHocAgent.app + Python riêng vào ~/Library/Application Support/LichHocAgent, cài LaunchAgent, chạy ngay (tháo SSD vẫn chạy)
-mac-agent/scripts/install.sh --uninstall
+git clone https://github.com/kanrezza/Student_planner.git
+cd Student_planner
+
+docker compose up -d --build        # backend, database and web UI
+open http://127.0.0.1:8080          # use it in the browser…
+
+desktop/scripts/install.sh          # …or install the macOS app into /Applications
+mac-agent/scripts/install.sh        # reminders on Mac & iPhone + automatic backups
 ```
 
-Vào **Cài đặt → Nhắc lịch và đồng bộ → Bật** và cho phép khi macOS hỏi quyền Lịch và Lời nhắc. Cần iCloud
-bật cho Lịch và Lời nhắc để iPhone nhận. Khi build lại agent, chữ ký ad-hoc đổi nên macOS có thể hỏi lại
-quyền. Sau khi cập nhật backend, chạy lại `install.sh` để agent dùng định dạng feed mới.
+Then open **Cài đặt → Nhắc lịch và đồng bộ** (Settings → Reminders & sync) in the app, turn sync on and allow Calendar and Reminders
+access when macOS asks.
 
-## Dùng
+> ⚠️ `docker compose down -v` deletes all data volumes. Use `docker compose down` to stop the app.
 
-- **Công việc**: Hôm nay, Ngày mai, 7 ngày tới, Tất cả, các danh sách riêng, **Thùng rác** (giữ task 30 ngày
-  rồi xoá hẳn). Gõ vào ô *Thêm công việc* + Enter; bấm task để mở bảng chi tiết (khung giờ làm, nhãn, nhắc).
-- **Thêm nhanh bằng câu tiếng Việt**: gõ cả câu vào ô *Thêm công việc*, phần hiểu được sẽ được tô sáng và
-  hiện trước kết quả (bấm vào chữ tô sáng để giữ nó làm chữ thường). Không cần gõ dấu, mọi xử lý chạy trên máy.
+A detailed user guide (Vietnamese) — every feature, keyboard shortcuts, where data lives, backup and
+troubleshooting — is in **[docs/huong-dan.md](docs/huong-dan.md)**.
 
-  | Gõ | Hiểu là |
-  |----|---------|
-  | `mai`, `ngày mai`, `mốt`, `thứ 6`, `thứ 6 tuần sau`, `20/11`, `20/11/2027` | ngày hạn |
-  | `9h`, `9h30`, `9 giờ tối`, `9 rưỡi`, `tối nay`, `sáng mai` | giờ hạn (giờ 1–5 không ghi buổi là chiều) |
-  | `#Gấp` · `~Học tập` | nhãn (nhãn chưa có sẽ được tạo) · danh sách |
-  | `*` hoặc `quan trọng` · `!cao` `!tb` `!thấp` | Quan trọng · mức ưu tiên |
-  | `hằng ngày`, `mỗi 3 ngày`, `thứ 2 hàng tuần`, `ngày 5 hằng tháng` | lặp lại |
-  | `từ 6/11 đến 11/11`, `6/11 - 11/11`, `đến hết 20/11` | khoảng ngày: có cụm lặp thì lần đầu là ngày bắt đầu và lặp kết thúc vào ngày cuối; không có thì hạn là ngày cuối, ghi chú "Bắt đầu: …" |
+## Privacy
 
-  Ví dụ: `Nộp bài QTDA thứ 6 9h #Gấp * !cao`, `Họp lớp thứ 2 hàng tuần 7h`.
-- **Tìm kiếm** (⌘F): task, danh sách, nhãn, môn học, buổi học, buổi thi, tên file đính kèm; không phân biệt dấu và hoa thường,
-  tô sáng chỗ khớp, có công tắc *Gồm cả đã hoàn thành*. Esc để thoát và quay lại màn hình trước.
-- **Bảng Kanban**: ở trang Công việc bấm *Danh sách | Bảng* (nhớ lựa chọn). Bảng có 3 cột *Chưa làm / Đang làm /
-  Xong*; kéo thẻ giữa các cột để đổi trạng thái, kéo lên xuống để sắp thứ tự (lưu ngay). Kéo sang *Xong* giống
-  tick hoàn thành (task lặp vẫn sinh lần kế tiếp ở *Chưa làm*; có nút *Hoàn tác*). Cột *Xong* mặc định chỉ hiện 7
-  ngày gần nhất (*Hiện tất cả* để xem hết). Lọc theo danh sách, nhãn, môn học. Thẻ hiện hạn chót, nhãn màu, ★,
-  biểu tượng lặp và số file đính kèm. Bàn phím: mũi tên chọn thẻ, **⌘←/⌘→** đổi cột, **⌘↑/⌘↓** đổi chỗ, **↩** mở
-  chi tiết, **X** Xong/bỏ Xong, **Space** nhấc/thả thẻ (xem bảng phím tắt ⌘/).
-- **File đính kèm**: gắn file (PDF, ảnh, Word, PowerPoint, Excel…) vào **task, môn học, buổi học, buổi thi** bằng
-  kéo thả vào mục *File đính kèm*, nút *Thêm file* hoặc **⌘V** (ảnh chụp màn hình, file chép trong Finder).
-  Mỗi file tối đa **50 MB** (đổi 1–500 MB ở Cài đặt → File đính kèm). Ảnh và PDF xem ngay trong app; loại khác
-  *Mở* bằng ứng dụng mặc định của macOS; *Tải về* lưu vào thư mục Tải về. File có thể chạy chương trình
-  (.app, .command, .sh, .pkg…) chỉ cho tải về, app không mở trực tiếp. File trùng nội dung chỉ lưu một bản. Xoá
-  task vào Thùng rác thì file đi theo và khôi phục được; xoá hẳn thì file bị xoá nếu không còn nơi nào dùng. Xoá
-  môn, buổi thi hoặc học kỳ có file sẽ hỏi lại và nêu số file. Tên file tìm được bằng ⌘F.
-- **Task lặp lại**: trong bảng chi tiết chọn *Lặp lại* (hằng ngày, mỗi N ngày, hằng tuần chọn nhiều thứ, hằng
-  tháng vào ngày D; kết thúc không/vào ngày/sau N lần). Hoàn thành một lần thì lần kế tiếp xuất hiện; sửa hoặc
-  xoá sẽ hỏi *Chỉ lần này* hay *Lần này và các lần sau*. Lịch và bản tóm tắt hằng ngày hiện các lần dự kiến;
-  Lời nhắc/iPhone luôn theo lần hiện tại.
-- **Lịch**: ngày/tuần/tháng; kéo thả task, kéo dãn khung giờ làm, kéo chọn vùng trống để tạo task, kéo
-  buổi học sang giờ/ngày khác (có xác nhận).
-- **Môn học**: học kỳ, thêm một hoặc nhiều môn, ca học; mỗi môn có một hoặc nhiều lịch lặp hằng tuần
-  (thứ, khoảng ngày, ca/giờ, phòng); **Nhập lịch** từ ảnh hoặc file PDF thời khoá biểu.
-- **Lịch thi**: thêm tay hoặc nhập từ ảnh "Lịch thi cá nhân"; cảnh báo trùng giờ; nhắc theo mức *Quan trọng*.
-- **Nhập lịch**: dán (⌘V), kéo thả hoặc chọn ảnh PNG/JPEG/HEIC hoặc file PDF (≤ 20 MB).
-  - *Ảnh*: chờ tới ~1 phút, kiểm tra bảng xem trước (ô vàng là chưa chắc chắn), rồi Lưu. Cột họ tên/MSSV
-    của bảng lịch thi bị bỏ qua.
-  - *PDF thời khoá biểu chính thức* (file có chữ, không phải ảnh quét): đọc cả học kỳ trong vài giây, không
-    cần OCR. Bản xem trước hiện học kỳ đề xuất, từng môn và các lịch lặp (đổi tiết sang giờ theo **bảng
-    tiết**); bỏ chọn hoặc sửa được từng ô, rồi Lưu. Nhập lại file mới thì môn đã có được nhận ra và chỉ
-    cập nhật phần từ hôm nay trở đi (buổi đã qua, đã huỷ hoặc sửa riêng giữ nguyên). Phòng trực tuyến
-    được đề xuất nhãn E-Learning.
-  - File chỉ được xử lý trong bộ nhớ, không được lưu; họ tên, mã sinh viên, lớp trong PDF bị bỏ ngay
-    khi đọc. Không đưa file thật vào git: thư mục `samples/` bị chặn trừ `samples/synthetic/` (file giả lập).
-- **Bảng tiết** (Cài đặt → Ca học): giờ từng tiết suy từ 4 ca (50 phút, nghỉ 5 phút), tiết 16–18 mặc
-  định 21:05–22:00; sửa tay được, thêm tiết 13–30. Dùng để đổi "Tiết 4–6" trong PDF sang giờ.
-- **Tên môn chuẩn** (Cài đặt → Tên môn chuẩn): tên lấy từ PDF, giúp tự sửa tên môn khi nhập từ ảnh; xoá
-  được toàn bộ danh sách.
-- **Cài đặt**: nhắc lịch và đồng bộ, bản tóm tắt hằng ngày, mốc *Quan trọng*, học kỳ, ca học (kèm bảng
-  tiết), nhãn, danh sách, tự tạo deadline, tên môn chuẩn, sao lưu. Giao diện sáng/tối theo macOS.
+- No accounts, analytics or update checks; the app listens on `127.0.0.1` only.
+- Imported images and PDFs are processed in memory and discarded; names and student IDs are
+  dropped while parsing.
+- Data lives in Docker volumes on the Mac's internal disk, independent of the project folder.
+- The only outbound path is the user's own iCloud (Calendar, Reminders, iCloud Drive backups).
+- Real sample files are excluded from Git; tests use synthetic timetables and fictional names.
 
-### Phím tắt
+## How it was built: Spec-Driven Development
 
-| Phím | Việc |
-|------|------|
-| ⌘N | Thêm công việc mới |
-| ⌘F | Tìm kiếm (task, danh sách, nhãn, môn học, buổi học, buổi thi; không cần gõ dấu) |
-| ⌘1 … ⌘5 | Công việc, Lịch, Môn học, Lịch thi, Cài đặt |
-| ⌘, / ⌘/ | Cài đặt / bảng phím tắt |
-| ⌘⌫ | Chuyển task vào Thùng rác |
-| ↩ / ⌘↩ | Mở chi tiết / đánh dấu xong |
-| Esc | Đóng bảng, bỏ chọn |
-| ↑ ↓ | Chọn task trước/sau |
-| ← → | Tuần/tháng trước/sau (Lịch) |
-| T, D, W, M | Lịch: hôm nay, ngày, tuần, tháng |
+Every feature followed the [Spec Kit](https://github.com/github/spec-kit) workflow —
+**constitution → specify → clarify → plan → tasks → analyze → implement** — and its artefacts
+(spec, research, data model, API contracts, task list, validation report) are versioned in
+[`specs/`](specs/):
 
-Đầy đủ: ⌘/ trong app, hoặc `specs/002-redesign-macos-app/contracts/ui-shortcuts.md` (phím tắt thêm ở feature 003:
-`specs/003-backup-nl-recurring-search/contracts/ui.md`).
+| # | Feature | Highlights |
+|---|---------|-----------|
+| 001 | [Task & class scheduler](specs/001-task-class-scheduler/) | Semesters, recurring classes, exams, OCR import, Calendar/Reminders sync |
+| 002 | [Redesign & macOS app](specs/002-redesign-macos-app/) | Three-pane UI, week calendar with drag & drop, Tauri desktop app |
+| 003 | [Backup, quick add, recurrence, search](specs/003-backup-nl-recurring-search/) | Automatic backups, Vietnamese natural-language parser, recurring tasks, ⌘F |
+| 004 | [PDF semester import](specs/004-pdf-semester-import/) | Official timetable PDF → full semester, period table |
+| 005 | [Kanban & attachments](specs/005-kanban-attachments/) | Kanban board, content-addressed file attachments |
+| 006 | [Footprint reduction](specs/006-giam-dung-luong/) | ~5.7 GB smaller, isolated test stack |
 
-## Dữ liệu nằm ở đâu, sao lưu
-
-- CSDL ở volume Docker **`lichhoc_pgdata`**; trong OrbStack: `~/OrbStack/docker/volumes/lichhoc_pgdata`.
-- File đính kèm ở volume Docker **`lichhoc_attachments`** (`~/OrbStack/docker/volumes/lichhoc_attachments`), mỗi file
-  đặt tên theo SHA-256 nội dung. Nằm trên ổ trong của Mac, **không** phụ thuộc thư mục dự án hay ổ SSD rời. Xem dung
-  lượng ở Cài đặt → File đính kèm (hoặc `docker system df -v`).
-- Trạng thái cửa sổ app: `~/Library/Application Support/vn.lichhoc.desktop`. Agent:
-  `~/Library/Application Support/LichHocAgent`, log `~/Library/Logs/LichHocAgent/agent.log`.
-
-> ⚠️ **`docker compose down -v` xoá toàn bộ dữ liệu**, gồm cả `lichhoc_pgdata` và `lichhoc_attachments`. Dùng
-> `docker compose down` (không `-v`) để dừng.
-
-### Sao lưu tự động (Cài đặt → Sao lưu)
-
-- Mỗi ngày lúc **21:00** (đổi được) agent `LichHocAgent` tự sao lưu toàn bộ dữ liệu thành một file
-  `LichHoc-YYYY-MM-DD-HHMM-<loại>.lhbackup` (loại: `tu-dong`, `thu-cong`, `truoc-khoi-phuc`).
-  Máy tắt hoặc ngủ lúc đến giờ thì sao lưu bù ngay khi có thể (chỉ một bản bù).
-- Mặc định ghi vào `iCloud Drive/Lịch Học Cá Nhân/Sao lưu` (macOS tự đưa lên iCloud); đổi sang thư
-  mục khác, ví dụ ổ SSD rời, ngay trong trang Sao lưu. Giữ 14 bản gần nhất (chỉnh được 1–365).
-  Ổ không có thì bỏ qua, cảnh báo nhẹ và thử lại; quá 3 ngày chưa sao lưu được thì có thông báo macOS.
-- **Khôi phục**: bấm "Khôi phục" ở một bản trong danh sách (hoặc "Chọn bản sao lưu khác…" sau khi
-  cài lại máy). App tự sao lưu dữ liệu hiện tại thành bản `truoc-khoi-phuc` trước khi thay.
-- Lần đầu macOS hỏi quyền cho LichHocAgent ghi vào iCloud Drive / ổ rời và gửi thông báo: bấm "Cho phép".
-  Nếu bị từ chối: Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Tệp và thư mục.
-- Log của sao lưu nằm cùng file log của agent: `~/Library/Logs/LichHocAgent/agent.log`.
-- Bản sao lưu `.lhbackup` (định dạng 2) gồm **cả database lẫn file đính kèm**; khôi phục đưa file trở lại. Khi tổng
-  file đính kèm vượt ngưỡng (mặc định 1 GB) có cảnh báo nhẹ trong Cài đặt → Sao lưu và thông báo macOS (tối đa 1
-  lần/ngày) kèm dung lượng ước tính mỗi bản.
-- Script `backup.sh`/`restore.sh` ở dưới **chỉ sao lưu database**, không gồm file đính kèm — hãy dùng sao lưu tự
-  động/`.lhbackup` (Cài đặt → Sao lưu → Sao lưu ngay) khi cần giữ cả file.
+## Testing
 
 ```bash
-./scripts/backup.sh     # → ~/Library/Application Support/LichHocAgent/backups/lichhoc-YYYYmmdd-HHMM.dump
-./scripts/restore.sh "<file .dump>"   # khôi phục (hỏi xác nhận, ghi đè dữ liệu hiện tại)
+make test        # lint + backend, frontend, agent, Tauri and persistence tests
+make test-ocr    # also runs real OCR on sample images (~5 min)
 ```
 
-(Thủ công: `docker compose exec -T db pg_dump -U lichhoc -Fc lichhoc > lichhoc.dump`, khôi phục bằng
-`pg_restore --clean --if-exists -U lichhoc -d lichhoc`.) Đổi nơi lưu bằng biến `LICHHOC_BACKUP_DIR`; script không ghi gì vào thư mục dự án.
+More than 2,000 automated tests cover the backend (pytest), frontend (Vitest), agent and Rust shell.
+All tests that write data run on a separate Compose project (`lichhoc-test`, port 18080) with its own
+volumes, and are refused if the configuration ever points at the real data.
 
-## Chạy test
+## Project structure
 
-```bash
-./scripts/test.sh            # (hoặc: make test) toàn bộ lint + test: backend, frontend, agent, app Tauri, lưu trữ
-./scripts/test.sh --ocr      # thêm OCR thật trên ảnh mẫu (chậm, ~4 phút)
-./scripts/test-persistence.sh # chỉ test lưu trữ (cũng chạy trên stack test riêng, xem dưới)
-./scripts/validate.sh        # chạy các kịch bản quickstart tự động được trên database tạm (~3 phút)
-docker compose run --rm backend flask seed-demo   # dữ liệu mẫu: 6 môn + 200 task (đo hiệu năng)
+```
+backend/      Flask API, OCR & PDF import, migrations, tests
+frontend/     React + TypeScript web UI
+desktop/      Tauri 2 macOS shell
+mac-agent/    Calendar/Reminders sync and backup agent
+scripts/      test, backup, restore and validation scripts
+specs/        Spec-Driven Development artefacts for each feature
+docs/         User guide
 ```
 
-Mọi test ghi dữ liệu thử (pytest với database `lichhoc_test` / `lichhoc_restore_test`, test lưu trữ, `validate.sh`)
-chạy trên **stack compose riêng `lichhoc-test`** (`docker-compose.test.yml`: volume `lichhoc-test_pgdata` /
-`lichhoc-test_attachments`, cổng 18080) và được xoá khi xong, nên không bao giờ đụng app đang dùng hay
-`lichhoc_pgdata` / `lichhoc_attachments`. Có chốt chặn từ chối chạy nếu cấu hình trỏ vào volume/cổng thật;
-pytest cũng từ chối chạy khi không có `TEST_DATABASE_URL` (chỉ stack test mới đặt biến này).
+## Roadmap
 
-
-Kịch bản kiểm chứng thủ công: `specs/001-task-class-scheduler/quickstart.md` (V1–V21) và
-`specs/002-redesign-macos-app/quickstart.md` (D1–D17); kết quả lần chạy gần nhất ở `validation.md`.
-
-## Xử lý sự cố
-
-| Hiện tượng | Cách xử lý |
-|------------|-----------|
-| App hiện "Hãy mở OrbStack" | Mở OrbStack, đợi vài giây; hoặc `docker compose up -d` trong thư mục dự án |
-| Trang không mở được ở `127.0.0.1:8080` | `docker compose ps`; xem log: `docker compose logs backend web` |
-| Agent không chạy / không đồng bộ | Xem `~/Library/Logs/LichHocAgent/agent.log`; cài lại bằng `mac-agent/scripts/install.sh`; kiểm tra Cài đặt → trạng thái đồng bộ |
-| macOS từ chối quyền Lịch/Lời nhắc | Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Lịch / Lời nhắc → bật `LichHocAgent`, rồi cài lại agent |
-| Không thấy Lịch trên iPhone | Bật iCloud cho Lịch và Lời nhắc; nếu Mac chỉ có nguồn "Trên máy Mac" thì iPhone không nhận |
-| Nhận diện ảnh quá lâu (> 1 phút) | Ảnh quá lớn/mờ: chụp lại ở cỡ màn hình thường; backend dùng CPU nên mất 25–60 giây là bình thường |
-| PDF báo "không có chữ" | File là ảnh quét: dùng Nhập lịch bằng ảnh chụp màn hình thay cho PDF |
-| PDF báo "có mật khẩu" | Mở khoá file rồi xuất lại PDF không mật khẩu |
-| "Ổ đĩa không đủ chỗ" khi gắn file | Giải phóng dung lượng trên Mac (volume Docker nằm trên ổ trong); xoá bớt file ở Cài đặt → File đính kèm |
-| "Không xem trước được file này" (PDF/ảnh) | File hỏng hoặc có mật khẩu: vẫn *Tải về* hoặc *Mở bằng ứng dụng khác* được |
-| Nhận diện sai dấu | Sửa trực tiếp ở bảng xem trước (ô vàng là chưa chắc chắn) |
-
-## Cấu trúc thư mục
-
-`backend/` (Flask, OCR, migration) · `frontend/` (React) · `desktop/` (app Tauri) · `mac-agent/` (agent nhắc
-lịch) · `scripts/` (test, sao lưu, kiểm chứng) · `samples/` (ảnh giả lập) · `specs/` (đặc tả, kế hoạch,
-nhiệm vụ của các feature 001–004).
+- Replace EasyOCR with Apple Vision to drop PyTorch from the image and improve Vietnamese accuracy.
+- Optional self-contained mode (SQLite, no Docker) for a one-click install.
+- Per-subject notes and checklists inside tasks.
+- Grade tracking and GPA per semester.
